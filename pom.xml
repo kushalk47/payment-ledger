@@ -20,6 +20,7 @@
     <java.version>21</java.version>
     <springdoc.version>2.8.8</springdoc.version>
     <jacoco.version>0.8.13</jacoco.version>
+    <testcontainers.version>1.21.4</testcontainers.version>
     <argLine/>
   </properties>
 
