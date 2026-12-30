@@ -1,6 +1,7 @@
 package com.kushalk.ledger.integration;
 
 import org.junit.jupiter.api.Tag;
+import org.springframework.boot.test.autoconfigure.actuate.observability.AutoConfigureObservability;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -14,6 +15,7 @@ import org.testcontainers.utility.DockerImageName;
  * Needs Docker, so these run in CI via failsafe ({@code ./mvnw verify}), not in the local unit run.
  */
 @Tag("integration")
+@AutoConfigureObservability
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "ledger.outbox.relay-delay-ms=200",
         "ledger.reconciliation.cron=-",
