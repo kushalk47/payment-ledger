@@ -45,7 +45,6 @@ ledger:
   consumer:
     enabled: true
   reconciliation:
-    enabled: true
     cron: "0 */15 * * * *"
 
 management:

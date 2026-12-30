@@ -25,4 +25,23 @@ public class DomainException extends RuntimeException {
     public static class InvalidTransfer extends DomainException {
         public InvalidTransfer(String message) { super(message); }
     }
+
+    public static class IdempotencyConflict extends DomainException {
+        public IdempotencyConflict(String message) { super(message); }
+    }
+
+    public static class ConcurrentUpdate extends DomainException {
+        public ConcurrentUpdate(String message) { super(message); }
+    }
+
+    public static class RateLimited extends DomainException {
+        private final long retryAfterSeconds;
+
+        public RateLimited(long retryAfterSeconds) {
+            super("rate limit exceeded");
+            this.retryAfterSeconds = retryAfterSeconds;
+        }
+
+        public long retryAfterSeconds() { return retryAfterSeconds; }
+    }
 }
