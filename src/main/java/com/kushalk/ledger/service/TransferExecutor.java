@@ -7,16 +7,14 @@ import com.kushalk.ledger.domain.Direction;
 import com.kushalk.ledger.domain.DomainException;
 import com.kushalk.ledger.domain.JournalEntry;
 import com.kushalk.ledger.domain.Money;
-import com.kushalk.ledger.outbox.OutboxEvent;
-import com.kushalk.ledger.outbox.OutboxRepository;
-import com.kushalk.ledger.outbox.TransferEvent;
+import com.kushalk.ledger.outbox.LedgerEvent.TransferPosted;
+import com.kushalk.ledger.outbox.OutboxWriter;
 import com.kushalk.ledger.repo.AccountRepository;
 import com.kushalk.ledger.repo.IdempotencyKey;
 import com.kushalk.ledger.repo.IdempotencyKeyRepository;
 import com.kushalk.ledger.repo.JournalEntryRepository;
 import java.time.Instant;
 import java.util.UUID;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -30,20 +28,17 @@ public class TransferExecutor {
 
     private final AccountRepository accounts;
     private final JournalEntryRepository entries;
-    private final OutboxRepository outbox;
+    private final OutboxWriter outbox;
     private final IdempotencyKeyRepository idempotencyKeys;
     private final ObjectMapper json;
-    private final String topic;
 
-    public TransferExecutor(AccountRepository accounts, JournalEntryRepository entries, OutboxRepository outbox,
-                            IdempotencyKeyRepository idempotencyKeys, ObjectMapper json,
-                            @Value("${ledger.outbox.topic}") String topic) {
+    public TransferExecutor(AccountRepository accounts, JournalEntryRepository entries, OutboxWriter outbox,
+                            IdempotencyKeyRepository idempotencyKeys, ObjectMapper json) {
         this.accounts = accounts;
         this.entries = entries;
         this.outbox = outbox;
         this.idempotencyKeys = idempotencyKeys;
         this.json = json;
-        this.topic = topic;
     }
 
     @Transactional
@@ -63,10 +58,10 @@ public class TransferExecutor {
 
         TransferResponse response = new TransferResponse(entry.getId(), reference, from.getId(), to.getId(),
                 money.amount(), money.currency(), entry.getCreatedAt());
-        TransferEvent event = new TransferEvent(UUID.randomUUID(), entry.getId(), reference, from.getId(),
+        TransferPosted event = new TransferPosted(UUID.randomUUID(), entry.getId(), reference, from.getId(),
                 to.getId(), money.amount(), money.currency(), Instant.now());
 
-        outbox.save(new OutboxEvent(event.eventId(), entry.getId().toString(), topic, write(event)));
+        outbox.record(event);
         idempotencyKeys.saveAndFlush(new IdempotencyKey(idempotencyKey, requestHash, 201, write(response)));
         return response;
     }

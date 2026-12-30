@@ -47,7 +47,7 @@ class IdempotentConsumerTest {
         SimpleMeterRegistry metrics = new SimpleMeterRegistry();
         ObjectMapper json = new ObjectMapper().registerModule(new JavaTimeModule());
         TransferEventConsumer consumer = new TransferEventConsumer(json, new IdempotentConsumer(processed), metrics);
-        TransferEvent event = new TransferEvent(eventId, UUID.randomUUID(), "r", UUID.randomUUID(), UUID.randomUUID(),
+        LedgerEvent.TransferPosted event = new LedgerEvent.TransferPosted(eventId, UUID.randomUUID(), "r", UUID.randomUUID(), UUID.randomUUID(),
                 new BigDecimal("5"), "USD", Instant.now());
         String payload = json.writeValueAsString(event);
 

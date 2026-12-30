@@ -2,7 +2,10 @@ package com.kushalk.ledger.service;
 
 import com.kushalk.ledger.domain.Account;
 import com.kushalk.ledger.domain.DomainException;
+import com.kushalk.ledger.outbox.LedgerEvent.AccountCreated;
+import com.kushalk.ledger.outbox.OutboxWriter;
 import com.kushalk.ledger.repo.AccountRepository;
+import java.time.Instant;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -11,14 +14,18 @@ import org.springframework.transaction.annotation.Transactional;
 public class AccountService {
 
     private final AccountRepository accounts;
+    private final OutboxWriter outbox;
 
-    public AccountService(AccountRepository accounts) {
+    public AccountService(AccountRepository accounts, OutboxWriter outbox) {
         this.accounts = accounts;
+        this.outbox = outbox;
     }
 
     @Transactional
     public Account create(String owner, String currency, boolean allowNegative) {
-        return accounts.save(new Account(UUID.randomUUID(), owner, currency, allowNegative));
+        Account account = accounts.save(new Account(UUID.randomUUID(), owner, currency, allowNegative));
+        outbox.record(new AccountCreated(UUID.randomUUID(), account.getId(), owner, currency, allowNegative, Instant.now()));
+        return account;
     }
 
     @Transactional(readOnly = true)

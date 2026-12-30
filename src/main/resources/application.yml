@@ -26,6 +26,8 @@ spring:
       value-serializer: org.apache.kafka.common.serialization.StringSerializer
       properties:
         enable.idempotence: true
+        max.in.flight.requests.per.connection: 5
+        delivery.timeout.ms: 30000
     consumer:
       group-id: ledger-transfer-consumer
       auto-offset-reset: earliest
@@ -38,12 +40,19 @@ ledger:
   rate-limit:
     per-minute: ${RATE_LIMIT_PER_MINUTE:60}
   outbox:
-    topic: ledger.transfers
+    topic: ledger.events
+    dlt-topic: ledger.events.DLT
+    partitions: 3
     batch-size: 100
     relay-enabled: true
     relay-delay-ms: 1000
   consumer:
     enabled: true
+    retry:
+      max-retries: 4
+      initial-interval-ms: 500
+      multiplier: 2.0
+      max-interval-ms: 8000
   reconciliation:
     cron: "0 */15 * * * *"
 

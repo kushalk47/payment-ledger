@@ -16,6 +16,7 @@ import com.kushalk.ledger.domain.DomainException;
 import com.kushalk.ledger.domain.Money;
 import com.kushalk.ledger.outbox.OutboxEvent;
 import com.kushalk.ledger.outbox.OutboxRepository;
+import com.kushalk.ledger.outbox.OutboxWriter;
 import com.kushalk.ledger.repo.AccountRepository;
 import com.kushalk.ledger.repo.IdempotencyKey;
 import com.kushalk.ledger.repo.IdempotencyKeyRepository;
@@ -45,7 +46,7 @@ class TransferExecutorTest {
     @BeforeEach
     void setUp() {
         ObjectMapper json = new ObjectMapper().registerModule(new JavaTimeModule());
-        executor = new TransferExecutor(accounts, entries, outbox, keys, json, "ledger.transfers");
+        executor = new TransferExecutor(accounts, entries, new OutboxWriter(outbox, json, "ledger.events"), keys, json);
         alice = new Account(UUID.randomUUID(), "alice", "USD", false);
         alice.apply(Direction.CREDIT, Money.of("100", "USD"));
         bob = new Account(UUID.randomUUID(), "bob", "USD", false);
@@ -65,8 +66,10 @@ class TransferExecutorTest {
 
         ArgumentCaptor<OutboxEvent> event = ArgumentCaptor.forClass(OutboxEvent.class);
         verify(outbox).save(event.capture());
-        assertThat(event.getValue().getTopic()).isEqualTo("ledger.transfers");
+        assertThat(event.getValue().getTopic()).isEqualTo("ledger.events");
         assertThat(event.getValue().getPayload()).contains(resp.entryId().toString());
+        assertThat(event.getValue().getEventType()).isEqualTo("TransferPosted");
+        assertThat(event.getValue().getMessageKey()).isEqualTo(alice.getId().toString());
 
         ArgumentCaptor<IdempotencyKey> key = ArgumentCaptor.forClass(IdempotencyKey.class);
         verify(keys).saveAndFlush(key.capture());

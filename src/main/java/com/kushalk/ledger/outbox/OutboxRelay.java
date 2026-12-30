@@ -1,9 +1,11 @@
 package com.kushalk.ledger.outbox;
 
 import io.micrometer.core.instrument.MeterRegistry;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
+import org.apache.kafka.clients.producer.ProducerRecord;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -44,8 +46,8 @@ public class OutboxRelay {
         int sent = 0;
         for (OutboxEvent event : batch) {
             try {
-                // keyed by aggregate so all events of one entry stay ordered on a partition
-                kafka.send(event.getTopic(), event.getAggregateId(), event.getPayload()).get(10, TimeUnit.SECONDS);
+                // keyed by account id so one account's events stay ordered on a partition
+                kafka.send(record(event)).get(10, TimeUnit.SECONDS);
                 event.markSent(Instant.now());
                 sent++;
             } catch (InterruptedException e) {
@@ -61,5 +63,13 @@ public class OutboxRelay {
             metrics.counter("ledger.outbox.published").increment(sent);
         }
         return sent;
+    }
+
+    static ProducerRecord<String, String> record(OutboxEvent event) {
+        ProducerRecord<String, String> record =
+                new ProducerRecord<>(event.getTopic(), event.getMessageKey(), event.getPayload());
+        record.headers().add("event-id", event.getId().toString().getBytes(StandardCharsets.UTF_8));
+        record.headers().add("event-type", event.getEventType().getBytes(StandardCharsets.UTF_8));
+        return record;
     }
 }

@@ -29,10 +29,10 @@ public class TransferEventConsumer {
 
     @KafkaListener(topics = "${ledger.outbox.topic}", autoStartup = "${ledger.consumer.enabled:true}")
     public void onMessage(String payload) throws JsonProcessingException {
-        handle(json.readValue(payload, TransferEvent.class));
+        handle(json.readValue(payload, LedgerEvent.TransferPosted.class));
     }
 
-    boolean handle(TransferEvent event) {
+    boolean handle(LedgerEvent.TransferPosted event) {
         boolean first = idempotent.processOnce(event.eventId(), CONSUMER_NAME, () -> {
             metrics.counter("ledger.consumer.transfers", "currency", event.currency()).increment();
             log.info("transfer {} of {} {} processed", event.entryId(), event.amount(), event.currency());
