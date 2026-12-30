@@ -11,10 +11,12 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 
 /** Renders every error as application/problem+json (RFC 7807). */
@@ -76,6 +78,23 @@ public class ApiExceptionHandler extends ResponseEntityExceptionHandler {
         ProblemDetail pd = problem(HttpStatus.BAD_REQUEST, "validation-failed", "request body failed validation");
         List<String> errors = ex.getBindingResult().getFieldErrors().stream()
                 .map(f -> f.getField() + ": " + f.getDefaultMessage())
+                .toList();
+        pd.setProperty("errors", errors);
+        return handleExceptionInternal(ex, pd, headers, HttpStatus.BAD_REQUEST, request);
+    }
+
+    /** Spring 6.1+ raises this (not MethodArgumentNotValid) once a handler also validates headers/params. */
+    @Override
+    protected ResponseEntity<Object> handleHandlerMethodValidationException(HandlerMethodValidationException ex,
+                                                                            HttpHeaders headers, HttpStatusCode status,
+                                                                            WebRequest request) {
+        ProblemDetail pd = problem(HttpStatus.BAD_REQUEST, "validation-failed", "request failed validation");
+        List<String> errors = ex.getParameterValidationResults().stream()
+                .flatMap(r -> r.getResolvableErrors().stream().map(e -> {
+                    String field = e instanceof FieldError fe ? fe.getField()
+                            : r.getMethodParameter().getParameterName();
+                    return field + ": " + e.getDefaultMessage();
+                }))
                 .toList();
         pd.setProperty("errors", errors);
         return handleExceptionInternal(ex, pd, headers, HttpStatus.BAD_REQUEST, request);
