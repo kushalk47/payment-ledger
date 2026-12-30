@@ -24,7 +24,7 @@ public class Account {
     @Column(nullable = false)
     private String owner;
 
-    @Column(nullable = false, length = 3, columnDefinition = "char(3)")
+    @Column(nullable = false, length = 3)
     private String currency;
 
     @Column(nullable = false, precision = 19, scale = 4)

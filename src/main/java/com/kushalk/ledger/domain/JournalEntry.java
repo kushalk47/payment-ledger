@@ -27,7 +27,7 @@ public class JournalEntry {
     @Column(nullable = false)
     private String reference;
 
-    @Column(nullable = false, length = 3, columnDefinition = "char(3)")
+    @Column(nullable = false, length = 3)
     private String currency;
 
     private String description;

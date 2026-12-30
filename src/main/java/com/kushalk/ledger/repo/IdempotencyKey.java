@@ -23,7 +23,7 @@ public class IdempotencyKey implements Persistable<String> {
     @Column(name = "idem_key")
     private String key;
 
-    @Column(name = "request_hash", nullable = false, length = 64, columnDefinition = "char(64)")
+    @Column(name = "request_hash", nullable = false, length = 64)
     private String requestHash;
 
     @Column(name = "response_status", nullable = false)

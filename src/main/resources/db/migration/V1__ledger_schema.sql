@@ -1,7 +1,7 @@
 CREATE TABLE accounts (
     id             UUID PRIMARY KEY,
     owner          VARCHAR(120)   NOT NULL,
-    currency       CHAR(3)        NOT NULL,
+    currency       VARCHAR(3)        NOT NULL,
     balance        NUMERIC(19, 4) NOT NULL DEFAULT 0,
     allow_negative BOOLEAN        NOT NULL DEFAULT FALSE,
     version        BIGINT         NOT NULL DEFAULT 0,
@@ -13,7 +13,7 @@ CREATE TABLE accounts (
 CREATE TABLE journal_entries (
     id          UUID PRIMARY KEY,
     reference   VARCHAR(120)   NOT NULL,
-    currency    CHAR(3)        NOT NULL,
+    currency    VARCHAR(3)        NOT NULL,
     description VARCHAR(255),
     created_at  TIMESTAMPTZ    NOT NULL DEFAULT now()
 );
@@ -25,7 +25,7 @@ CREATE TABLE postings (
     account_id UUID           NOT NULL REFERENCES accounts (id),
     direction  VARCHAR(6)     NOT NULL CHECK (direction IN ('DEBIT', 'CREDIT')),
     amount     NUMERIC(19, 4) NOT NULL CHECK (amount > 0),
-    currency   CHAR(3)        NOT NULL
+    currency   VARCHAR(3)        NOT NULL
 );
 CREATE INDEX postings_entry_idx ON postings (entry_id);
 CREATE INDEX postings_account_idx ON postings (account_id);
@@ -55,7 +55,7 @@ CREATE CONSTRAINT TRIGGER postings_balanced
 
 CREATE TABLE idempotency_keys (
     idem_key        VARCHAR(200) PRIMARY KEY,
-    request_hash    CHAR(64)    NOT NULL,
+    request_hash    VARCHAR(64)    NOT NULL,
     response_status INT         NOT NULL,
     response_body   TEXT        NOT NULL,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT now()
