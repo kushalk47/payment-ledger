@@ -19,6 +19,9 @@ import org.testcontainers.utility.DockerImageName;
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = {
         "ledger.outbox.relay-delay-ms=200",
         "ledger.reconciliation.cron=-",
+        "ledger.consumer.retry.initial-interval-ms=50",
+        "ledger.consumer.retry.max-interval-ms=200",
+        "ledger.consumer.retry.max-retries=2",
         "ledger.rate-limit.per-minute=100000"
 })
 abstract class AbstractIntegrationTest {
