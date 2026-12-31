@@ -137,9 +137,9 @@ class TransferFlowIT extends AbstractIntegrationTest {
 
         await().atMost(Duration.ofSeconds(30)).untilAsserted(() -> {
             assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox_events WHERE sent_at IS NULL", Long.class)).isZero();
-            long outboxRows = jdbc.queryForObject("SELECT count(*) FROM outbox_events", Long.class);
-            long processed = jdbc.queryForObject("SELECT count(*) FROM processed_messages", Long.class);
-            assertThat(processed).isEqualTo(outboxRows);
+            // every relayed row has been consumed (other tests may add extra processed ids)
+            assertThat(jdbc.queryForObject("SELECT count(*) FROM outbox_events o WHERE NOT EXISTS "
+                    + "(SELECT 1 FROM processed_messages p WHERE p.message_id = o.id)", Long.class)).isZero();
         });
     }
 
